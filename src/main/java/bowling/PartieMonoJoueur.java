@@ -1,60 +1,100 @@
 package bowling;
 
-/**
- * Cette classe a pour but d'enregistrer le nombre de quilles abattues lors des
- * lancers successifs d'<b>un seul et même</b> joueur, et de calculer le score
- * final de ce joueur
- */
+import java.util.ArrayList;
+import java.util.List;
+
+
 public class PartieMonoJoueur {
 
-	/**
-	 * Constructeur
-	 */
+	private final List<Tour> tours;
+	private final CalculateurScore calculateurScore;
+	private Tour tourCourant;
+
+
 	public PartieMonoJoueur() {
+		this.tours = new ArrayList<>();
+		this.calculateurScore = new CalculateurScore();
+		this.tourCourant = new Tour(1);
 	}
 
-	/**
-	 * Cette méthode doit être appelée à chaque lancer de boule
-	 *
-	 * @param nombreDeQuillesAbattues le nombre de quilles abattues lors de ce lancer
-	 * @throws IllegalStateException si la partie est terminée
-	 * @return vrai si le joueur doit lancer à nouveau pour continuer son tour, faux sinon	
-	 */
+
 	public boolean enregistreLancer(int nombreDeQuillesAbattues) {
-		throw new UnsupportedOperationException("Pas encore implémenté");
+		if (estTerminee()) {
+			throw new IllegalStateException("La partie est terminée");
+		}
+
+		Lancer lancer = new Lancer(nombreDeQuillesAbattues);
+		boolean tourContinue = tourCourant.ajouterLancer(lancer);
+
+		if (tourCourant.estTermine()) {
+			tours.add(tourCourant);
+			
+			if (tours.size() < 10) {
+				tourCourant = new Tour(tours.size() + 1);
+			} else {
+				tourCourant = null; 
+			}
+			return false;
+		}
+
+		return tourContinue;
 	}
 
-	/**
-	 * Cette méthode donne le score du joueur.
-	 * Si la partie n'est pas terminée, on considère que les lancers restants
-	 * abattent 0 quille.
-	 * @return Le score du joueur
-	 */
+
 	public int score() {
-		throw new UnsupportedOperationException("Pas encore implémenté");
+		List<Tour> toursComplets = new ArrayList<>(tours);
+		
+		if (!estTerminee()) {
+			if (tourCourant != null) {
+				Tour tourSimule = simulerFinTour(tourCourant);
+				toursComplets.add(tourSimule);
+			}
+			
+			for (int i = toursComplets.size(); i < 10; i++) {
+				Tour tourVide = new Tour(i + 1);
+				tourVide.ajouterLancer(new Lancer(0));
+				if (!tourVide.estTermine()) {
+					tourVide.ajouterLancer(new Lancer(0));
+				}
+				toursComplets.add(tourVide);
+			}
+		}
+
+		return calculateurScore.calculerScoreTotal(toursComplets);
 	}
 
-	/**
-	 * @return vrai si la partie est terminée pour ce joueur, faux sinon
-	 */
+
+	private Tour simulerFinTour(Tour tour) {
+		Tour tourSimule = new Tour(tour.getNumeroTour());
+		
+		for (Lancer lancer : tour.getLancers()) {
+			tourSimule.ajouterLancer(lancer);
+		}
+		
+		while (!tourSimule.estTermine()) {
+			tourSimule.ajouterLancer(new Lancer(0));
+		}
+		
+		return tourSimule;
+	}
+
 	public boolean estTerminee() {
-		throw new UnsupportedOperationException("Pas encore implémenté");
+		return tours.size() == 10 && tourCourant == null;
 	}
 
-
-	/**
-	 * @return Le numéro du tour courant [1..10], ou 0 si le jeu est fini
-	 */
 	public int numeroTourCourant() {
-		throw new UnsupportedOperationException("Pas encore implémenté");
+		if (estTerminee()) {
+			return 0;
+		}
+		return tourCourant != null ? tourCourant.getNumeroTour() : 0;
 	}
 
-	/**
-	 * @return Le numéro du prochain lancer pour tour courant [1..3], ou 0 si le jeu
-	 *         est fini
-	 */
+
 	public int numeroProchainLancer() {
-		throw new UnsupportedOperationException("Pas encore implémenté");
+		if (estTerminee()) {
+			return 0;
+		}
+		return tourCourant != null ? tourCourant.getNombreLancers() + 1 : 0;
 	}
 
 }
